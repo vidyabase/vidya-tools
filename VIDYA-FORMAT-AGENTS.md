@@ -156,7 +156,9 @@ VALUES (<parent_item_id>, '<tree-type>', <item_id>, NULL, 0, <sort_order>);
 - `is_page` = `0`
 - `sort_order` = 0-based position among siblings
 
-**Allowed HTML inline tags (writers):** `<strong>`, `<em>`, `<u>`, `<br>`, plus `<a>` for wikilinks (§14). List types additionally use `<ul>/<ol>/<li>` (§3.9, §3.10).
+**Allowed HTML inline tags (writers):** `<strong>`, `<em>`, `<u>`, `<sub>`, `<sup>`, `<br>`, plus `<a>` for wikilinks (§14). List types additionally use `<ul>/<ol>/<li>` (§3.9, §3.10).
+
+`<sub>` / `<sup>` are subscript / superscript and may appear mid-text, e.g. the aspiration marks in Tamil Sanskrit transliteration: `வந்தே<sub>3</sub>`. Do not nest one inside the other.
 
 **No block wrappers (writers).** Record `content` is inline HTML only — writers must **not** wrap in `<p>`, `<div>`, or other block elements. Each `records` row is already one block; the `content_type` controls presentation (centering, bold, etc.).
 
@@ -991,19 +993,14 @@ Do **not** add `backbone_id` columns in new files.
 | `vidya_format_version` | `2` | yes |
 | `editor_version` | `my-tool/1.0.0` | yes |
 | `library_title` | `Vedabase English` | recommended |
-| `language_code` | `en` | yes |
-| `language_name` | `English` | yes |
+| `language_code` | `en` | yes (BCP 47 tag, e.g. `en`, `cs`, `pt-BR`) |
 | `created_at` | `2026-07-18T10:00:00Z` | yes (RFC 3339 UTC) |
 | `modified_at` | `2026-07-18T10:00:00Z` | yes |
 | `editor_next_item_id` | `42` | yes |
 | `fts_enabled` | `1` | yes |
 | `fts_built` | `1` | yes after building §12 |
-| `repo_version` | `7` | set by `vidya_repo.py` (version in the library's repo) |
-| `update_url` | `https://example.org/vidya/vedabase-en/repo.json` | set by `vidya_repo.py` (replaces legacy `update-url`) |
-| `recommended_min_reader_version` | `2.0.14` | optional, set by `vidya_repo.py` |
-| `required_min_reader_version` | `2.1.0` | optional, set by `vidya_repo.py` |
 
-Preserve unknown keys when editing existing files. The four repo keys are managed by the repo tool: converters and editors should not write them. See [VIDYA-REPO-FORMAT.md](VIDYA-REPO-FORMAT.md) §4.
+Preserve unknown keys when editing existing files.
 
 ---
 
@@ -1249,7 +1246,7 @@ When **reading** older `.vidya` files (e.g. from `vidya-builder`) for conversion
 | 9 | `text-align: right` | `reference` |
 | 10 | default | `paragraph` |
 
-4. Keep `<strong>`, `<em>`, `<u>`, `<br>`. Convert `<b>`→`<strong>`, `<i>`→`<em>`.
+4. Keep `<strong>`, `<em>`, `<u>`, `<sub>`, `<sup>`, `<br>`. Convert `<b>`→`<strong>`, `<i>`→`<em>`.
 5. **Strip `<p>` / `</p>` wrappers** from stored content — save inline HTML only (§3).
 6. `<table>` → `table` JSON (§3.16). `<img>` → image block (§3.20).
 
