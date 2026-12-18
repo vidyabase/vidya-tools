@@ -138,6 +138,72 @@ python3 vidya_shift_item_ids.py my-library.vidya --after-id 500 --id-offset 200 
 
 ---
 
+### `vidya_export_subtree.py`
+
+Exports one part of a library (a node and everything under it) into a new `.vidya` file. The node becomes the root of the new library, and the path above it is cut off: exporting `/path1/path2/path3` gives a library whose root is `/path3`, with `/path3/...` below it. Legacy paths like `/cs/library/sb/1` work the same way (→ `/1`).
+
+The new file holds the node's entity rows, records, images and only the image assets they use, author links, url_paths, search rows (`search_index` or legacy `content_fts`) and quick-nav rows. Path wikilinks inside the part are shortened along with the paths. Links that point outside the part are kept unchanged and reported. Each search row's `url_path` is set from `url_paths`. In `db_meta`, `library_title` becomes the node's title and the repo keys (`repo_version`, `update_url`, min reader versions) are removed. `editor_next_item_id` stays as in the source, so items added to the small file later get ids that are still free in the big one.
+
+| Option | Meaning |
+|--------|---------|
+| `PATH` | url_path of the node to export (the leading `/` is optional) |
+| `--item-id N` | Export this item instead of a path |
+| `-o FILE` | The new file (required) |
+| `--renumber` | Number item ids from 1 in reader order (default: keep the original ids) |
+| `--title TEXT` | Library title of the new file (default: the node's title) |
+| `--force` | Overwrite `FILE` if it exists |
+
+**Safety:** The source file is never modified. The new file is written to a temporary name and renamed when complete.
+
+```bash
+python3 vidya_export_subtree.py vedabase-cs.vidya /cs/library/sb/1 -o sb1.vidya
+python3 vidya_export_subtree.py my-library.vidya bg/2 -o bg2.vidya --renumber
+```
+
+---
+
+### `vidya_import_subtree.py`
+
+The reverse: imports a small library into a big one under a chosen path. Each root node of the small file, with everything under it, becomes a child of the node at `--under`, and its url_paths get that node's path as prefix: importing `/path3` under `/path1/path2` gives `/path1/path2/path3`. `--under` can also be a path prefix shared by root books that is not a node itself (legacy `/cs/library` above `/cs/library/bg`), or `/` for the top level.
+
+Path wikilinks inside the imported part are updated to its new paths, id wikilinks to its new ids. Links to the rest of the big file are kept. Image assets already in the big file with identical bytes are reused. Search rows are taken from the small file, or built (§12 of the format) if it has none. Quick-nav rows are added if the big file has quick nav. `editor_next_item_id` and `modified_at` are updated.
+
+**`--replace`** deletes the existing node with the same path (or, without paths, the same slug under `--under`) and everything under it, and puts the imported node in its place, at the same position. This lets you export a part, edit it, and put it back: an unchanged round trip leaves the big file as it was, except `modified_at`. Wikilinks elsewhere in the big file that pointed into the replaced part and no longer resolve are reported.
+
+**Item ids** (`--ids`):
+
+| Mode | Meaning |
+|------|---------|
+| `renumber` | New ids from the big file's `editor_next_item_id` (default without `--replace`) |
+| `auto` | Keep the small file's ids if none of them is used in the big file outside the replaced part, else new ids (default with `--replace`) |
+| `keep` | Keep the small file's ids; stop if any of them is used |
+
+| Option | Meaning |
+|--------|---------|
+| `BIG SMALL` | The file to import into, and the file to import (not modified) |
+| `--under PATH` | Where to put it (`/` = top level) |
+| `--under-id N` | Under the node with this item id instead |
+| `--position N` | Put new nodes at index N among their siblings (default: after the last) |
+| `--replace` | Replace the existing node with the same path / slug (see above) |
+| `--ids MODE` | `auto`, `keep` or `renumber` (see above) |
+| `--dry-run` | Do the whole import in a transaction, report, then roll it back |
+
+Without `--replace`, the import stops if a new path or a root's slug already exists under `--under`.
+
+**Safety:** On a real run, creates a timestamped backup (`name.vidya.bak-YYYYMMDD-HHMMSS`) first, and removes it again if the import fails. The import runs in one transaction, so it either applies fully or not at all.
+
+```bash
+# round trip: export a canto, edit it, put it back
+python3 vidya_export_subtree.py vedabase-cs.vidya /cs/library/sb/1 -o sb1.vidya
+python3 vidya_import_subtree.py vedabase-cs.vidya sb1.vidya --under /cs/library/sb --replace --dry-run
+python3 vidya_import_subtree.py vedabase-cs.vidya sb1.vidya --under /cs/library/sb --replace
+
+# add a book from another library as the second top-level book
+python3 vidya_import_subtree.py big.vidya small.vidya --under / --position 1
+```
+
+---
+
 ### `vidya_repo.py`
 
 Creates and maintains a **vidya repo**: a folder of static files holding every version of one `.vidya` library, plus an SQL diff between each pair of consecutive versions. Upload `REPO/public/` to a web server, and a reader app updates installed libraries from `db_meta.update_url`, applying the diffs one after another. Repo format and reader rules: [VIDYA-REPO-FORMAT.md](VIDYA-REPO-FORMAT.md).
@@ -188,7 +254,7 @@ Tests: `python3 -m unittest discover tests -v`
 
 ## Shared code
 
-`vidya_lib/` holds helpers used by the scripts (id tables, collision checks, SQLite helpers). It is not run directly.
+`vidya_lib/` holds helpers used by the scripts (id tables, collision checks, subtree export / import, SQLite helpers). It is not run directly.
 
 ---
 
