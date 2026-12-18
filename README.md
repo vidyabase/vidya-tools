@@ -47,6 +47,33 @@ python3 vidya_set_library_title.py my-library.vidya "Vedabase English"
 
 ---
 
+### `vidya_list_books.py`
+
+Lists all books in the library in reader order, with their cantos indented under them. For each one it shows the title, path (from `url_paths`, or else the slug chain), item id and number of chapters. Books grouped inside sections are found too. Read-only.
+
+| Option | Meaning |
+|--------|---------|
+| `--json` | Print JSON instead: a list of books, each with a `cantos` list |
+| `--titles-only` | Print only the titles, one per line (cantos still indented), with no totals line |
+| `--top-level` | List only the books themselves, without their cantos (works with the other options) |
+
+```bash
+python3 vidya_list_books.py my-library.vidya
+python3 vidya_list_books.py my-library.vidya --titles-only
+python3 vidya_list_books.py my-library.vidya --json
+```
+
+Example output:
+
+```
+Bhagavad-gītā taková, jaká je    /cs/library/bg      95995  23 chapters
+Śrīmad-Bhāgavatam                /cs/library/sb     238776
+  Zpěv první: Stvoření           /cs/library/sb/1   238777  22 chapters
+  Zpěv druhý: Vesmírný projev    /cs/library/sb/2   243325  10 chapters
+```
+
+---
+
 ### `vidya_sql_diff.py`
 
 Writes an SQL patch that turns one `.vidya` file into another: apply it to **ORIGINAL** and it becomes identical to **NEW**. Neither input is modified.
