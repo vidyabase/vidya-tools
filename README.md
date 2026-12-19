@@ -74,6 +74,30 @@ Bhagavad-gītā taková, jaká je    /cs/library/bg      95995  23 chapters
 
 ---
 
+### `vidya_sort_children.py`
+
+Sorts the **direct children** of one node alphabetically; with no path, the root level (e.g. the books of the library). Grandchildren and deeper levels keep their order. Only `content_tree.sort_order` changes, plus `quick_nav.sort_order` if the library has quick navigation, and `db_meta.modified_at` is bumped.
+
+The sort key is the node's title (entity title, image caption, media title), or else a record's plain text, or else its slug. Case and diacritics are ignored (`Ānanda` sorts as `Ananda`), and numbers compare by value (`Chapter 2` before `Chapter 10`). Children with no key go last, and ties keep their current order. The new order is printed with `*` marking the children that move.
+
+Creates a timestamped backup before modifying the database.
+
+| Option | Meaning |
+|--------|---------|
+| `path` | `url_path` of the parent node, with or without a leading `/` (default: root) |
+| `--item-id N` | Sort the children of this item id instead of a path |
+| `--reverse` | Sort Z to A (children with no key still go last) |
+| `--no-natural` | Compare digits as text (`10` before `2`) |
+| `--dry-run` | Show the new order only; no backup, no writes |
+
+```bash
+python3 vidya_sort_children.py my-library.vidya --dry-run
+python3 vidya_sort_children.py my-library.vidya /cs/library/sb
+python3 vidya_sort_children.py my-library.vidya --item-id 238776
+```
+
+---
+
 ### `vidya_sql_diff.py`
 
 Writes an SQL patch that turns one `.vidya` file into another: apply it to **ORIGINAL** and it becomes identical to **NEW**. Neither input is modified.
